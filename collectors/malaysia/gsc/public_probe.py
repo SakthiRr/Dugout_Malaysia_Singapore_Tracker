@@ -1,19 +1,20 @@
-"""Read-only discovery probe for GSC's publicly accessible booking pages.
+"""Read-only discovery of GSC public booking HTML and its public app bundles.
 
-This intentionally does not sign in, submit forms, reserve seats, or call undocumented
-booking APIs. It records public page metadata and links for manual review.
+Only fetches allowlisted public pages and same-site static JavaScript assets.
+It does not call API routes, authenticate, submit forms, reserve seats, or pay.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import time
 from datetime import datetime, timezone
 from html.parser import HTMLParser
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 REPORT_DIR = ROOT / "reports" / "discovery"
@@ -22,14 +23,25 @@ START_URLS = [
     "https://epaymentwebapp.gsc.com.my/showtime-by-movies?id=6380",
 ]
 ALLOWED_HOSTS = {"www.gsc.com.my", "epaymentwebapp.gsc.com.my"}
+MAX_HTML_BYTES = 2_000_000
+MAX_JS_BYTES = 2_000_000
+JS_DELAY_SECONDS = 2
+MAX_CANDIDATES = 300
 
+# These exact static asset paths are discovered from the public booking page.
+# No other URL/path is fetched by the bundle-inspection stage.
+BOOKING_BUNDLES = [
+    "https://epaymentwebapp.gsc.com.my/main.0fef714bb9c8861a.js",
+    "https://epaymentwebapp.gsc.com.my/polyfills.ba7166d7dadf6547.js",
+    "https://epaymentwebapp.gsc.com.my/runtime.eae16ef31f81a8f0.js",
+    "https://epaymentwebapp.gsc.com.my/vendor.a16c75cdd7e1e793.js",
+    "https://epaymentwebapp.gsc.com.my/assets/external/bridge.js",
+]
 
 class PageLinks(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.links = set()
-        self.scripts = set()
-        self.title = []
+        self.links, self.scripts, self.title = set(), set(), []
         self.in_title = False
 
     def handle_starttag(self, tag, attrs):
@@ -50,62 +62,106 @@ class PageLinks(HTMLParser):
             self.title.append(data.strip())
 
 
-def fetch_public_page(url: str) -> dict:
-    host = urlparse(url).hostname
-    if host not in ALLOWED_HOSTS:
-        raise ValueError(f"Host not on allowlist: {host}")
-    request = Request(
-        url,
-        headers={
-            "User-Agent": "DugoutCinemaTracker/0.1 (public-page research; contact via repository)",
-            "Accept": "text/html,application/xhtml+xml",
-        },
-    )
+def public_get(url: str, accept: str, limit: int) -> tuple[dict, bytes]:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+        raise ValueError(f"URL outside HTTPS host allowlist: {url}")
+    request = Request(url, headers={
+        "User-Agent": "DugoutCinemaTracker/0.1 (public-page research)",
+        "Accept": accept,
+    })
     try:
         with urlopen(request, timeout=25) as response:
-            body = response.read(2_000_000)
-            parser = PageLinks()
-            parser.feed(body.decode(response.headers.get_content_charset() or "utf-8", errors="replace"))
-            links = sorted({
-                urljoin(url, item) for item in parser.links
-                if urlparse(urljoin(url, item)).hostname in ALLOWED_HOSTS
-            })
-            scripts = sorted({
-                urljoin(url, item) for item in parser.scripts
-                if urlparse(urljoin(url, item)).hostname in ALLOWED_HOSTS
-            })
-            return {
+            body = response.read(limit)
+            return ({
                 "requested_url": url,
                 "final_url": response.geturl(),
                 "http_status": response.status,
                 "content_type": response.headers.get("Content-Type"),
-                "title": " ".join(parser.title),
                 "bytes_read": len(body),
-                "same_site_links": links[:250],
-                "same_site_scripts": scripts[:100],
+                "truncated_at_limit": len(body) == limit,
                 "error": None,
-            }
+            }, body)
     except (HTTPError, URLError, TimeoutError, ValueError) as exc:
-        return {"requested_url": url, "error": f"{type(exc).__name__}: {exc}"}
+        return ({"requested_url": url, "error": f"{type(exc).__name__}: {exc}"}, b"")
+
+
+def fetch_public_page(url: str) -> tuple[dict, list[str]]:
+    result, body = public_get(url, "text/html,application/xhtml+xml", MAX_HTML_BYTES)
+    if result.get("error"):
+        return result, []
+    parser = PageLinks()
+    parser.feed(body.decode("utf-8", errors="replace"))
+    result["title"] = " ".join(parser.title)
+    result["same_site_links"] = sorted({
+        urljoin(url, item) for item in parser.links
+        if urlparse(urljoin(url, item)).hostname in ALLOWED_HOSTS
+    })[:250]
+    result["same_site_scripts"] = sorted({
+        urljoin(url, item) for item in parser.scripts
+        if urlparse(urljoin(url, item)).hostname in ALLOWED_HOSTS
+    })[:100]
+    return result, result["same_site_scripts"]
+
+
+def inspect_bundle(url: str) -> dict:
+    result, body = public_get(url, "application/javascript,text/javascript,*/*", MAX_JS_BYTES)
+    if result.get("error"):
+        return result
+    text = body.decode("utf-8", errors="replace")
+    # Keep only route-like string literals. Never emit token/secret-like values.
+    strings = re.findall(r"""["'`]([^"'\`]{1,240})["'`]""", text)
+    relevant = set()
+    for value in strings:
+        low = value.lower()
+        if any(term in low for term in (
+            "/api/", "graphql", "showtime", "seatmap", "seat-map",
+            "seatstatus", "cinema", "movie", "ticketprice", "ticket-price",
+        )):
+            if not re.search(r"token|secret|password|authorization|bearer|cookie", low):
+                if not value.startswith(("data:", "javascript:")):
+                    relevant.add(value)
+    result.update({
+        "sha256": hashlib.sha256(body).hexdigest(),
+        "candidate_route_strings": sorted(relevant)[:MAX_CANDIDATES],
+        "candidate_count": len(relevant),
+        "scope": "static public JavaScript string inspection only; no candidate route was requested",
+    })
+    return result
 
 
 def main():
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
-    results = []
+    page_results = []
     for index, url in enumerate(START_URLS):
-        results.append(fetch_public_page(url))
+        result, _ = fetch_public_page(url)
+        page_results.append(result)
         if index + 1 < len(START_URLS):
             time.sleep(3)
+
+    bundle_results = []
+    for index, url in enumerate(BOOKING_BUNDLES):
+        bundle_results.append(inspect_bundle(url))
+        if index + 1 < len(BOOKING_BUNDLES):
+            time.sleep(JS_DELAY_SECONDS)
+
     report = {
-        "collector": "gsc_public_page_probe",
+        "collector": "gsc_public_booking_app_inspection",
         "collected_at": datetime.now(timezone.utc).isoformat(),
-        "scope": "public HTML metadata and same-site links only",
-        "results": results,
+        "scope": "allowlisted public HTML and static JavaScript bundles; no API routes called",
+        "page_results": page_results,
+        "bundle_results": bundle_results,
+        "guardrails": [
+            "No login, form submission, seat reservation, or payment",
+            "No API route invocation or access-control bypass",
+            "Only exact allowlisted public pages and static bundle URLs are fetched",
+            "Static route strings are leads for manual review, not proof of a usable endpoint",
+        ],
     }
     output = REPORT_DIR / "gsc_public_probe_latest.json"
     output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(report, indent=2, ensure_ascii=False))
-    if any(item.get("error") for item in results):
+    if any(item.get("error") for item in page_results + bundle_results):
         raise SystemExit(1)
 
 
