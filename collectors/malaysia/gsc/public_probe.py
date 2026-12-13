@@ -125,7 +125,7 @@ def inspect_bundle(url: str) -> dict:
 
     # URLs and nearby source context help identify whether the app embeds a public
     # service origin or constructs routes from constants. Values are not invoked.
-    urls = sorted(set(re.findall(r"https?://[^\\s"'<>\\\\]{1,300}", source)))
+    urls = sorted(set(re.findall(r"https?://[^\\s<>]{1,300}", source)))
     contexts = []
     for match in re.finditer(r"(?i)(api.?url|base.?url|httpclient|showtime|seatmap|ticketprice)", source):
         start, end = max(0, match.start() - 180), min(len(source), match.end() + 260)
