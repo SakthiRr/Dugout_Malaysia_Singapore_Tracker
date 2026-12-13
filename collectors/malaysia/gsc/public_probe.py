@@ -108,27 +108,42 @@ def inspect_bundle(url: str) -> dict:
     result, body = public_get(url, "application/javascript,text/javascript,*/*", MAX_JS_BYTES)
     if result.get("error"):
         return result
-    text = body.decode("utf-8", errors="replace")
-    # Keep only route-like string literals. Never emit token/secret-like values.
-    strings = re.findall(r"""["'`]([^"'\`]{1,240})["'`]""", text)
+    source = body.decode("utf-8", errors="replace")
+    # Search static source text only. Do not execute JavaScript or request discovered routes.
+    literals = re.findall(r"""["']([^"'\\\\]{1,300})["']""", source)
     relevant = set()
-    for value in strings:
+    for value in literals:
         low = value.lower()
         if any(term in low for term in (
-            "/api/", "graphql", "showtime", "seatmap", "seat-map",
+            "/api", "graphql", "showtime", "seatmap", "seat-map",
             "seatstatus", "cinema", "movie", "ticketprice", "ticket-price",
+            "baseurl", "apiurl",
         )):
             if not re.search(r"token|secret|password|authorization|bearer|cookie", low):
                 if not value.startswith(("data:", "javascript:")):
                     relevant.add(value)
+
+    # URLs and nearby source context help identify whether the app embeds a public
+    # service origin or constructs routes from constants. Values are not invoked.
+    urls = sorted(set(re.findall(r"https?://[^\\s"'<>\\\\]{1,300}", source)))
+    contexts = []
+    for match in re.finditer(r"(?i)(api.?url|base.?url|httpclient|showtime|seatmap|ticketprice)", source):
+        start, end = max(0, match.start() - 180), min(len(source), match.end() + 260)
+        snippet = source[start:end]
+        if not re.search(r"(?i)(token|secret|password|authorization|bearer|cookie)", snippet):
+            contexts.append(snippet)
+        if len(contexts) >= 30:
+            break
+
     result.update({
         "sha256": hashlib.sha256(body).hexdigest(),
         "candidate_route_strings": sorted(relevant)[:MAX_CANDIDATES],
         "candidate_count": len(relevant),
-        "scope": "static public JavaScript string inspection only; no candidate route was requested",
+        "embedded_http_urls": urls[:100],
+        "relevant_source_context": contexts,
+        "scope": "static public JavaScript string/context inspection only; no candidate route was requested",
     })
     return result
-
 
 def main():
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
