@@ -1,0 +1,2 @@
+# Core tracker uses Python standard library only.
+# Add third-party packages only when an operator integration requires them.
