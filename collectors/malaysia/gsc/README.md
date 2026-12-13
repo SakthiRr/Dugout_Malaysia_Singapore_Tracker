@@ -1,15 +1,25 @@
 # GSC (Golden Screen Cinemas) — integration research
 
-Research status: **booking-flow facts confirmed; public data/API integration not yet verified**.
+Research status: **public movie/showtime entry points identified; seat-map and price data extraction not yet verified**.
+
+## Public booking journey
+
+The official GSC homepage publishes Now Showing, Advance Sales and Coming Soon sections. Its movie cards link to the separate public E-Payment web application. The E-Payment application also exposes public cinema/showtime pages. These are useful discovery surfaces for movie, venue and session data.
+
+Examples:
+- Official movie/showtime entry: https://www.gsc.com.my/
+- Public E-Payment movie route: https://epaymentwebapp.gsc.com.my/showtime-by-movies?id=6380
+- Public E-Payment cinema route: https://epaymentwebapp.gsc.com.my/cinemas/showtime-by-cinemas?location=213
+
+The E-Payment site is a JavaScript application. A text-only web fetch can see the public route but does not expose the rendered showtime data or underlying requests. The current probe therefore records only public HTML metadata, same-site links and script references; it does not pretend to have extracted sessions or seat maps.
 
 ## Officially confirmed booking behavior
 
 - GSC's official FAQ says customers can select individual seats on the website and mobile app, subject to availability.
-- A GSC Rewards account is required to purchase through GSC E-Payment.
+- A GSC Rewards account is required to make a purchase using E-Payment. This does not establish that every public listing or seat-map view requires login.
 - The booking flow is movie → cinema → date → showtime → seat selection → ticket type → payment.
 - Ticket types and prices are shown for the selected movie/cinema/date/showtime during the booking flow.
-- Official FAQ states advance sales are usually available 1–2 days before a screening; selected major releases may open 7–14 days earlier.
-- The FAQ states a limit of 12 tickets per website/app transaction.
+- The official FAQ states a limit of 12 tickets per website/app transaction.
 - If a booking is cancelled or fails before payment, selected seats can remain locked for 15 minutes. A locked seat must not automatically be counted as a confirmed sale.
 - Online booking fees in the current official FAQ: RM0.70 per GSCinemas ticket; RM1.00 per GSC Premiere/Prestige ticket; RM2.00 per Aurum Theatre/Velvet Cinemas ticket. Store face value and booking fee separately and verify the amount at the actual checkout flow.
 
@@ -20,14 +30,24 @@ Research status: **booking-flow facts confirmed; public data/API integration not
 - Terms and conditions: https://www.gsc.com.my/terms-and-conditions/
 - Main site: https://www.gsc.com.my/
 
-## What the collector still needs to establish
+## Discovery implementation
 
-1. Identify public movie, cinema, date and showtime data sources.
-2. Follow the normal public booking flow for a test session and document the public requests needed to load its seat map.
-3. Determine whether seat-state responses distinguish available, sold/occupied, blocked, accessible and temporarily locked seats.
-4. Identify how ticket categories and face-value prices are returned, and whether booking fees are separate.
-5. Check whether session identifiers are stable between repeated reads.
-6. Confirm permitted request frequency and any terms/access restrictions before automation.
+Run the read-only public page probe:
+
+```bash
+python -m collectors.malaysia.gsc.public_probe
+```
+
+It requests only the two public pages listed in the script, with a three-second pause, and records status, title, same-site links and same-site script references in `reports/discovery/gsc_public_probe_latest.json`. It does not sign in, submit forms, reserve seats, call payment endpoints or attempt to bypass access controls.
+
+## What remains to establish
+
+1. Whether the public showtime pages expose stable movie, cinema, date, showtime and session identifiers.
+2. Whether the public JavaScript bundle or rendered page exposes a documented/permitted read-only data route.
+3. Whether a seat-map view is accessible without authentication and what each seat state means.
+4. Whether ticket categories and face-value prices can be read before payment.
+5. Whether session identifiers are stable between repeated reads.
+6. Permitted request frequency and any terms/access restrictions before automation.
 
 ## Implementation guardrails
 
