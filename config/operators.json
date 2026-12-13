@@ -1,0 +1,25 @@
+{
+  "countries": {
+    "MY": {
+      "currency": "MYR",
+      "operators": [
+        {"id": "gsc", "name": "Golden Screen Cinemas", "priority": 1, "status": "research_pending"},
+        {"id": "tgv", "name": "TGV Cinemas", "priority": 2, "status": "research_pending"},
+        {"id": "fst", "name": "FST Cinemas", "priority": 3, "status": "research_pending"},
+        {"id": "paragon", "name": "Paragon Cinemas", "priority": 10, "status": "backlog"},
+        {"id": "ae", "name": "AE Cinemas", "priority": 11, "status": "backlog"},
+        {"id": "blockbuster", "name": "Blockbuster Cinemas", "priority": 12, "status": "backlog"},
+        {"id": "womei", "name": "Womei Cinemas", "priority": 13, "status": "backlog"},
+        {"id": "superstar", "name": "Superstar Cinemas", "priority": 14, "status": "backlog"}
+      ]
+    },
+    "SG": {
+      "currency": "SGD",
+      "operators": [
+        {"id": "golden_village", "name": "Golden Village", "priority": 1, "status": "research_pending"},
+        {"id": "shaw", "name": "Shaw Theatres", "priority": 2, "status": "research_pending"},
+        {"id": "other_singapore", "name": "Other Singapore operators", "priority": 10, "status": "research_pending"}
+      ]
+    }
+  }
+}
