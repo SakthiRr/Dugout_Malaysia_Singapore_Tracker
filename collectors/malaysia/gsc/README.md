@@ -38,7 +38,7 @@ Run the read-only public page probe:
 python -m collectors.malaysia.gsc.public_probe
 ```
 
-It requests only the two public pages listed in the script, with a three-second pause, and records status, title, same-site links and same-site script references in `reports/discovery/gsc_public_probe_latest.json`. It does not sign in, submit forms, reserve seats, call payment endpoints or attempt to bypass access controls.
+It requests only the two public pages listed in the script, then inspects five exact static JavaScript bundle URLs discovered from the public booking page. It uses a three-second pause between HTML requests and a two-second pause between bundles; each response is capped at 2 MB. The report records page metadata, same-site links/scripts, bundle hashes and route-like string candidates in `reports/discovery/gsc_public_probe_latest.json`. Candidate strings are research leads only: the probe does not request any candidate API route. It does not sign in, submit forms, reserve seats, call payment endpoints or attempt to bypass access controls.
 
 ## What remains to establish
 
