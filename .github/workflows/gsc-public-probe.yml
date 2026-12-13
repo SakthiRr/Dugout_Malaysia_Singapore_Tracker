@@ -1,0 +1,27 @@
+name: GSC public-page discovery probe
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 2 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  public-page-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run read-only public-page probe
+        run: python -m collectors.malaysia.gsc.public_probe
+      - name: Upload discovery report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gsc-public-discovery
+          path: reports/discovery/gsc_public_probe_latest.json
+          if-no-files-found: error
+          retention-days: 14
