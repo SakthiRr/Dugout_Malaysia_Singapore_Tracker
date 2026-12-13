@@ -1,6 +1,11 @@
 name: GSC public-page discovery probe
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "collectors/malaysia/gsc/**"
+      - ".github/workflows/gsc-public-probe.yml"
   workflow_dispatch:
   schedule:
     - cron: "23 2 * * *"
