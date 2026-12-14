@@ -119,19 +119,19 @@ def main():
             date_controls = page.evaluate("""() => Array.from(document.querySelectorAll(
               '[role="tab"],button,[aria-selected="true"],[aria-pressed="true"]'
             )).map(el => ({
-              text: (el.innerText || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 80),
+              text: (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80),
               role: el.getAttribute('role'),
               ariaSelected: el.getAttribute('aria-selected'),
               ariaPressed: el.getAttribute('aria-pressed'),
               className: typeof el.className === 'string' ? el.className.slice(0, 160) : ''
-            })).filter(x => x.text && /^(MON|TUE|WED|THU|FRI|SAT|SUN)?\\s*\\d{1,2}\\s*(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)?$/i.test(x.text))""")
+            })).filter(x => x.text && /^(MON|TUE|WED|THU|FRI|SAT|SUN)?\s*\d{1,2}\s*(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)?$/i.test(x.text))""")
         except Exception:
             date_controls = []
         browser.close()
 
     lines = [line.strip() for line in visible_text.splitlines() if line.strip()]
     city_prefixes = ("Kuala Lumpur", "Petaling Jaya", "Puchong", "Setia Alam", "Putrajaya", "Penang", "Alor Setar", "Melaka", "Johor Bahru", "Kluang", "Kuantan", "Kota Kinabalu", "Bintulu")
-    time_re = re.compile(r"^\\d{1,2}:\\d{2}(?:AM|PM)\\*?$")
+    time_re = re.compile(r"^\d{1,2}:\d{2}(?:AM|PM)\*?$")
     schedule = []
     current = None
     for index, line in enumerate(lines):
@@ -149,7 +149,7 @@ def main():
         unique_records[key] = record
     public_showtimes = list(unique_records.values())
 
-    visible_text = re.sub(r"(?i)(token|password|authorization|cookie)\\s*[:=]\\s*\\S+", r"\\1=[REDACTED]", visible_text)
+    visible_text = re.sub(r"(?i)(token|password|authorization|cookie)\s*[:=]\s*\S+", r"\\1=[REDACTED]", visible_text)
     report = {
         "collector": "gsc_public_render_observer",
         "collected_at": datetime.now(timezone.utc).isoformat(),
