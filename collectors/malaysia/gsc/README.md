@@ -96,3 +96,8 @@ The public probe now also fetches the public E-Payment cinema directory (`https:
 
 
 The discovery probe also checks the official GSC category pages `/cinemas/gsc` and `/cinemas/aurum-theatre`. These pages are being evaluated for publicly linked venue records. A successful page response alone does not establish a complete venue list; the next artifact must be inspected for named venue links and matching E-Payment location IDs.
+
+
+### Venue master output
+
+The probe now restricts venue records to links found on the official GSC cinema directory pages (`/cinemas/gsc` and `/cinemas/aurum-theatre`). It writes `reports/venues/gsc_venue_master.json` with the venue name, E-Payment booking location ID, public booking URL, source page, and discovery status. City is intentionally null until independently verified. Movie-page links are excluded from the venue master even if they happen to use the cinema-showtime route pattern.
