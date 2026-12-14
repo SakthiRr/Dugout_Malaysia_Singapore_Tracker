@@ -16,6 +16,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
 
+from collectors.malaysia.gsc.catalog import extract_public_catalog
+
 ROOT = Path(__file__).resolve().parents[3]
 REPORT_DIR = ROOT / "reports" / "discovery"
 START_URLS = [
@@ -101,36 +103,11 @@ def fetch_public_page(url: str) -> tuple[dict, list[str]]:
         urljoin(url, item) for item in parser.scripts
         if urlparse(urljoin(url, item)).hostname in ALLOWED_HOSTS
     })[:100]
-    # Extract only public navigation links; these are listings/entry points,
-    # not proof that sessions or seats have been retrieved.
-    movie_links = []
-    cinema_links = []
-    for link in result["same_site_links"]:
-        movie_match = re.search(
-            r"/showtime-by-movies/(\d+)/([^?]+)(?:\?|$)", link
-        )
-        if movie_match:
-            movie_links.append({
-                "movie_id": movie_match.group(1),
-                "slug": movie_match.group(2),
-                "booking_url": link,
-            })
-        elif "/showtime-by-movies?" in link:
-            query_match = re.search(r"[?&]id=(\d+)", link)
-            if query_match:
-                movie_links.append({
-                    "movie_id": query_match.group(1),
-                    "slug": None,
-                    "booking_url": link,
-                })
-        if "/cinemas/showtime-by-cinemas?" in link:
-            location_match = re.search(r"[?&]location=(\d+)", link)
-            cinema_links.append({
-                "location_id": location_match.group(1) if location_match else None,
-                "booking_url": link,
-            })
-    result["public_movie_booking_links"] = movie_links
-    result["public_cinema_booking_links"] = cinema_links
+    # Parse public navigation only; never treat it as session or sales data.
+    catalog = extract_public_catalog(result["same_site_links"])
+    result["public_movie_booking_links"] = catalog["movies"]
+    result["public_cinema_booking_links"] = catalog["cinemas"]
+    result["public_catalog_scope"] = catalog["scope"]
     return result, result["same_site_scripts"]
 
 
