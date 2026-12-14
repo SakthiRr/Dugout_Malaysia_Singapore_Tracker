@@ -1,6 +1,6 @@
 # GSC (Golden Screen Cinemas) — integration research
 
-Research status: **public movie/showtime entry points identified; seat-map and price data extraction not yet verified**.
+Research status: **public movie/cinema navigation links and booking-service configuration identified; live sessions, seat-map and price extraction not yet verified**.
 
 ## Public booking journey
 
@@ -11,7 +11,7 @@ Examples:
 - Public E-Payment movie route: https://epaymentwebapp.gsc.com.my/showtime-by-movies?id=6380
 - Public E-Payment cinema route: https://epaymentwebapp.gsc.com.my/cinemas/showtime-by-cinemas?location=213
 
-The E-Payment site is a JavaScript application. A text-only web fetch can see the public route but does not expose the rendered showtime data or underlying requests. The current probe therefore records only public HTML metadata, same-site links and script references; it does not pretend to have extracted sessions or seat maps.
+The E-Payment site is a JavaScript application. A text-only fetch sees the app shell rather than rendered showtime data. Static inspection of its public main bundle confirms these configured origins: `https://epaymentapi.gsc.com.my/` (application API), `https://epaymentwebapp.gsc.com.my/api` (web-app proxy), and `https://epaymentwebapp.gsc.com.my/api/token` (proxy token route). These are configuration strings only; no API or token route has been invoked. The probe now also parses public movie booking links (movie IDs/slugs) and cinema booking links (location IDs) from the official homepage. It does not claim that showtimes, sessions or seats have been extracted.
 
 ## Officially confirmed booking behavior
 
@@ -67,3 +67,12 @@ The GSC adapter can be marked `adapter_ready` only after a repeatable, permitted
 - collection timestamp and source notes.
 
 The operator can be marked `enabled` only after test snapshots pass validation and historical comparisons.
+
+
+## Latest verified static-app findings
+
+- The official homepage itself links to the Godzilla Minus Zero booking route with movie ID `6288`.
+- The public booking page for that route returned HTTP 200 in the read-only probe.
+- The public main JavaScript bundle configures the API and proxy origins listed above and identifies the application booking version as `4.0.0`.
+- These findings do **not** establish that the API is anonymous, documented for third-party use, or permitted for automated collection. Do not call the proxy token route or infer endpoint paths from bundle strings. Obtain an authorized/public read-only data method before implementing session/seat collection.
+- The discovery report now emits structured `public_movie_booking_links` and `public_cinema_booking_links` arrays. These represent public navigation only.
