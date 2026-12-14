@@ -127,12 +127,22 @@ def inspect_bundle(url: str) -> dict:
     # service origin or constructs routes from constants. Values are not invoked.
     urls = sorted(set(re.findall(r"https?://[^\s<>]{1,300}", source)))
     contexts = []
-    for match in re.finditer(r"(?i)(api.?url|base.?url|httpclient|showtime|seatmap|ticketprice)", source):
-        start, end = max(0, match.start() - 180), min(len(source), match.end() + 260)
-        snippet = source[start:end]
-        if not re.search(r"(?i)(token|secret|password|authorization|bearer|cookie)", snippet):
-            contexts.append(snippet)
-        if len(contexts) >= 30:
+    context_terms = (
+        "epaymentapi.gsc.com.my", "proxyUrl", "proxyToken",
+        "initSalesTransactionVersion", "showtimesApiModel",
+        "getShowtimeInUnix", "seatSelectionData", "ticketPrice",
+        "showtime-by-movies", "showtime-by-cinemas",
+    )
+    for term in context_terms:
+        for match in re.finditer(re.escape(term), source, re.IGNORECASE):
+            start, end = max(0, match.start() - 450), min(len(source), match.end() + 700)
+            snippet = source[start:end]
+            # Do not publish credential-bearing contexts or token values.
+            if not re.search(r"(?i)(password|authorization|bearer|cookie|secret)", snippet):
+                contexts.append({"term": term, "context": snippet})
+            if len(contexts) >= 40:
+                break
+        if len(contexts) >= 40:
             break
 
     result.update({
