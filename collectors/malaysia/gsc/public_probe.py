@@ -47,12 +47,17 @@ class PageLinks(HTMLParser):
     def __init__(self):
         super().__init__()
         self.links, self.scripts, self.title = set(), set(), []
+        self.link_records = []
+        self.current_href = None
+        self.current_link_text = []
         self.in_title = False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == "a" and attrs.get("href"):
             self.links.add(attrs["href"])
+            self.current_href = attrs["href"]
+            self.current_link_text = []
         if tag == "script" and attrs.get("src"):
             self.scripts.add(attrs["src"])
         if tag == "title":
@@ -61,10 +66,16 @@ class PageLinks(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "title":
             self.in_title = False
+        if tag == "a" and self.current_href:
+            self.link_records.append({"href": self.current_href, "text": " ".join(" ".join(self.current_link_text).split())})
+            self.current_href = None
+            self.current_link_text = []
 
     def handle_data(self, data):
         if self.in_title:
             self.title.append(data.strip())
+        if self.current_href and data.strip():
+            self.current_link_text.append(data.strip())
 
 
 def public_get(url: str, accept: str, limit: int) -> tuple[dict, bytes]:
@@ -98,6 +109,11 @@ def fetch_public_page(url: str) -> tuple[dict, list[str]]:
     parser = PageLinks()
     parser.feed(body.decode("utf-8", errors="replace"))
     result["title"] = " ".join(parser.title)
+    result["same_site_link_records"] = [
+        {"href": urljoin(url, item["href"]), "text": item["text"]}
+        for item in parser.link_records
+        if urlparse(urljoin(url, item["href"])).hostname in ALLOWED_HOSTS
+    ][:500]
     result["same_site_links"] = sorted({
         urljoin(url, item) for item in parser.links
         if urlparse(urljoin(url, item)).hostname in ALLOWED_HOSTS
@@ -107,7 +123,7 @@ def fetch_public_page(url: str) -> tuple[dict, list[str]]:
         if urlparse(urljoin(url, item)).hostname in ALLOWED_HOSTS
     })[:100]
     # Parse public navigation only; never treat it as session or sales data.
-    catalog = extract_public_catalog(result["same_site_links"])
+    catalog = extract_public_catalog(result["same_site_links"], result["same_site_link_records"])
     result["public_movie_booking_links"] = catalog["movies"]
     result["public_cinema_booking_links"] = catalog["cinemas"]
     result["public_catalog_scope"] = catalog["scope"]
@@ -192,7 +208,8 @@ def main():
     all_public_links = sorted({
         link for page in page_results for link in page.get("same_site_links", [])
     })
-    public_catalog = extract_public_catalog(all_public_links)
+    all_link_records = [record for page in page_results for record in page.get("same_site_link_records", [])]
+    public_catalog = extract_public_catalog(all_public_links, all_link_records)
 
     report = {
         "collector": "gsc_public_booking_app_inspection",
