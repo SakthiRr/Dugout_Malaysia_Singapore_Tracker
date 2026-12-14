@@ -29,7 +29,9 @@ class ProjectConfigTests(unittest.TestCase):
             "https://epaymentwebapp.gsc.com.my/cinemas/showtime-by-cinemas?location=216&hallGroup=VELVET163",
             "https://example.com/showtime-by-movies/999/untrusted?id=999",
         ]
-        catalog = extract_public_catalog(links)
+        directory = "https://www.gsc.com.my/cinemas/gsc"
+        records = [{"href": links[2], "source_url": directory, "text": "Showtimes", "next_heading": "Velvet Cinemas"}]
+        catalog = extract_public_catalog(links, records)
         self.assertEqual([x["movie_id"] for x in catalog["movies"]], ["6288"])
         self.assertEqual(catalog["movies"][0]["slug"], "godzilla-minus-zero")
         self.assertEqual([x["location_id"] for x in catalog["cinemas"]], ["216"])
@@ -38,9 +40,9 @@ class ProjectConfigTests(unittest.TestCase):
 
     def test_gsc_catalog_captures_visible_venue_labels(self):
         url = "https://epaymentwebapp.gsc.com.my/cinemas/showtime-by-cinemas?location=118"
-        catalog = extract_public_catalog([url], [{"href": url, "text": "Showtimes", "next_heading": "GSC Mid Valley"}])
+        catalog = extract_public_catalog([url], [{"href": url, "source_url": "https://www.gsc.com.my/cinemas/gsc", "text": "Showtimes", "next_heading": "GSC Mid Valley"}])
         self.assertEqual(catalog["cinemas"][0]["venue_name"], "GSC Mid Valley")
-        self.assertIn("unverified labels", catalog["scope"])
+        self.assertIn("official GSC cinema directory pages", catalog["scope"])
 
 
 if __name__ == "__main__":
