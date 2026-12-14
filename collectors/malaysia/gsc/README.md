@@ -88,3 +88,8 @@ The read-only probe now uses `collectors/malaysia/gsc/catalog.py` to normalize a
 A successful discovery artifact from 14 December 2026 contained 82 distinct movie IDs and 2 distinct cinema location IDs on the homepage. This is a homepage-link sample, not a complete cinema directory and not a count of available sessions. Godzilla Minus Zero appeared as movie ID `6288`.
 
 Unit tests cover deduplication, malformed/untrusted host exclusion, and the explicit public-navigation-only scope. The operator remains `research_pending`; no screening, booking, seat, or sales observations are created from catalogue links.
+
+
+## Cinema directory discovery extension
+
+The public probe now also fetches the public E-Payment cinema directory (`https://epaymentwebapp.gsc.com.my/cinemas`) as a read-only HTML page. It parses same-site navigation links from that directory and feeds them through the existing conservative catalogue parser to identify public cinema location IDs. This is a directory-discovery step only: it does not fetch cinema detail pages or infer showtimes, sessions, seat states, prices or sales. Directory results will be measured from the next successful discovery artifact; do not assume the full official directory maps one-to-one to E-Payment location IDs.
