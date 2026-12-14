@@ -186,11 +186,17 @@ def main():
         if index + 1 < len(BOOKING_BUNDLES):
             time.sleep(JS_DELAY_SECONDS)
 
+    all_public_links = sorted({
+        link for page in page_results for link in page.get("same_site_links", [])
+    })
+    public_catalog = extract_public_catalog(all_public_links)
+
     report = {
         "collector": "gsc_public_booking_app_inspection",
         "collected_at": datetime.now(timezone.utc).isoformat(),
         "scope": "allowlisted public HTML and static JavaScript bundles; no API routes called",
         "page_results": page_results,
+        "public_catalog": public_catalog,
         "bundle_results": bundle_results,
         "guardrails": [
             "No login, form submission, seat reservation, or payment",
