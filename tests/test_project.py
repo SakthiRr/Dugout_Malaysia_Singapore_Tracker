@@ -2,6 +2,8 @@ import json
 import unittest
 from pathlib import Path
 
+from collectors.malaysia.gsc.catalog import extract_public_catalog
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -18,6 +20,21 @@ class ProjectConfigTests(unittest.TestCase):
         schema = (ROOT / "database/schema.sql").read_text(encoding="utf-8")
         self.assertIn("CREATE TABLE IF NOT EXISTS screening_snapshots", schema)
         self.assertIn("CREATE TABLE IF NOT EXISTS ticket_prices", schema)
+
+    def test_gsc_public_catalog_parses_and_deduplicates_navigation(self):
+        links = [
+            "https://epaymentwebapp.gsc.com.my/showtime-by-movies/6288/godzilla-minus-zero?id=6288",
+            "https://epaymentwebapp.gsc.com.my/showtime-by-movies?id=6288",
+            "https://epaymentwebapp.gsc.com.my/cinemas/showtime-by-cinemas?location=216",
+            "https://epaymentwebapp.gsc.com.my/cinemas/showtime-by-cinemas?location=216&hallGroup=VELVET163",
+            "https://example.com/showtime-by-movies/999/untrusted?id=999",
+        ]
+        catalog = extract_public_catalog(links)
+        self.assertEqual([x["movie_id"] for x in catalog["movies"]], ["6288"])
+        self.assertEqual(catalog["movies"][0]["slug"], "godzilla-minus-zero")
+        self.assertEqual([x["location_id"] for x in catalog["cinemas"]], ["216"])
+        self.assertEqual(catalog["movies"][0]["discovery_status"], "PUBLIC_BOOKING_LINK")
+        self.assertIn("no showtime", catalog["scope"])
 
 
 if __name__ == "__main__":
