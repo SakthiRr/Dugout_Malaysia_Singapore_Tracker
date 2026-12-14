@@ -9,9 +9,10 @@ import re
 from urllib.parse import parse_qs, urlparse
 
 
-def extract_public_catalog(links: list[str]) -> dict:
+def extract_public_catalog(links: list[str], link_records: list[dict] | None = None) -> dict:
     movies = {}
     cinemas = {}
+    labels_by_url = {item.get("href"): item.get("text", "").strip() for item in (link_records or [])}
     for link in links:
         parsed = urlparse(link)
         if parsed.scheme != "https" or parsed.hostname != "epaymentwebapp.gsc.com.my":
@@ -42,11 +43,12 @@ def extract_public_catalog(links: list[str]) -> dict:
                 cinemas.setdefault(location_id, {
                     "location_id": location_id,
                     "booking_url": link,
+                    "venue_name": labels_by_url.get(link) or None,
                     "discovery_status": "PUBLIC_CINEMA_BOOKING_LINK",
                 })
 
     return {
         "movies": sorted(movies.values(), key=lambda item: int(item["movie_id"])),
         "cinemas": sorted(cinemas.values(), key=lambda item: int(item["location_id"])),
-        "scope": "public navigation links only; no showtime, seat, booking, or sales data",
+        "scope": "public navigation links and visible anchor labels only; venue names are unverified labels, not official normalized records; no showtime, seat, booking, or sales data",
     }
