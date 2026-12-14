@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlparse
 def extract_public_catalog(links: list[str], link_records: list[dict] | None = None) -> dict:
     movies = {}
     cinemas = {}
-    labels_by_url = {item.get("href"): item.get("text", "").strip() for item in (link_records or [])}
+    labels_by_url = {item.get("href"): (item.get("next_heading") or item.get("text", "")).strip() for item in (link_records or [])}
     for link in links:
         parsed = urlparse(link)
         if parsed.scheme != "https" or parsed.hostname != "epaymentwebapp.gsc.com.my":
