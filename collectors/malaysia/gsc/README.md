@@ -101,3 +101,17 @@ The discovery probe also checks the official GSC category pages `/cinemas/gsc` a
 ### Venue master output
 
 The probe now restricts venue records to links found on the official GSC cinema directory pages (`/cinemas/gsc` and `/cinemas/aurum-theatre`). It writes `reports/venues/gsc_venue_master.json` with the venue name, E-Payment booking location ID, public booking URL, source page, and discovery status. City is intentionally null until independently verified. Movie-page links are excluded from the venue master even if they happen to use the cinema-showtime route pattern.
+
+
+## First rendered-page observation (14 December 2026)
+
+A clean, unauthenticated Chromium session successfully rendered the public Godzilla Minus Zero movie page (movie ID 6288). The visible page showed 24 cinema groups and 101 showtime labels in its default view. The page displayed date choices for 14–16 December 2026, but the collector has not yet confirmed which date tab is active, so these times are retained as an undated page-view observation rather than assigned to a screening date.
+
+During ordinary page rendering, the browser itself made successful GET requests to these first-party XML resources:
+
+- `/showtimews/service.asmx/getEpaymentMovie_ParentChild`
+- `/showtimews/service.asmx/getShowTimesByMovie_ParentChild_V2`
+
+Both returned HTTP 200 with XML content. These paths were observed from the page's own network activity; the tracker did not construct or call them directly. The rendered observer records response structure and visible text only, without storing XML values, cookies, request headers, query values or tokens. This is a promising public showtime discovery route, but the active date, stable session identifiers, seat states and ticket prices still need validation.
+
+The new `rendered_probe.py` collector performs a normal page load in a clean browser, does not click controls or submit forms, and uploads `gsc_godzilla_rendered_probe.json`. Its parsed schedule is a page-view snapshot only and is not yet suitable for sales calculations.
