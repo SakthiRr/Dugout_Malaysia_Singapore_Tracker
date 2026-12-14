@@ -33,6 +33,21 @@ def json_shape(value, depth=0):
     return type(value).__name__
 
 
+def xml_schema(element, depth=0):
+    children = list(element)
+    tag_counts = {}
+    for child in children:
+        name = child.tag.split("}")[-1]
+        tag_counts[name] = tag_counts.get(name, 0) + 1
+    return {
+        "tag": element.tag.split("}")[-1],
+        "attribute_names": sorted(element.attrib.keys()),
+        "text_present": bool((element.text or "").strip()),
+        "child_tag_counts": tag_counts,
+        "sample_children": [xml_schema(child, depth + 1) for child in children[:12]] if depth < 4 else [],
+    }
+
+
 def main():
     events = []
     with sync_playwright() as p:
@@ -61,7 +76,7 @@ def main():
                         try:
                             root = ET.fromstring(body)
                             children = [child.tag.split("}")[-1] for child in list(root)]
-                            item["xml_shape"] = {"root": root.tag.split("}")[-1], "child_count": len(children), "child_tags": sorted(set(children))[:60], "repeated_child_tags": {tag: children.count(tag) for tag in sorted(set(children)) if children.count(tag) > 1}}
+                            item["xml_shape"] = {"root": root.tag.split("}")[-1], "child_count": len(children), "child_tags": sorted(set(children))[:60], "repeated_child_tags": {tag: children.count(tag) for tag in sorted(set(children)) if children.count(tag) > 1}, "sample_schema": xml_schema(root)}
                         except Exception:
                             item["xml_shape"] = "unparseable_xml"
                     if "json" in item["content_type"].lower():
