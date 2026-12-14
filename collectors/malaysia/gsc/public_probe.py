@@ -244,6 +244,30 @@ def main():
     }
     output = REPORT_DIR / "gsc_public_probe_latest.json"
     output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    VENUE_DIR.mkdir(parents=True, exist_ok=True)
+    venue_master = {
+        "operator": "GSC",
+        "country": "MY",
+        "currency": "MYR",
+        "collected_at": report["collected_at"],
+        "source_url": "https://www.gsc.com.my/cinemas/gsc",
+        "record_count": len(public_catalog["cinemas"]),
+        "records": [
+            {
+                "venue_name": item.get("venue_name"),
+                "city": None,
+                "booking_location_id": item["location_id"],
+                "public_booking_url": item["booking_url"],
+                "discovery_status": "PUBLIC_DIRECTORY_LINK_VERIFIED",
+                "source_url": "https://www.gsc.com.my/cinemas/gsc",
+            }
+            for item in public_catalog["cinemas"]
+        ],
+        "scope": "official GSC cinema-directory links; city not populated unless separately verified; no showtime or sales data",
+    }
+    (VENUE_DIR / "gsc_venue_master.json").write_text(
+        json.dumps(venue_master, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     if any(item.get("error") for item in page_results + bundle_results):
         raise SystemExit(1)
