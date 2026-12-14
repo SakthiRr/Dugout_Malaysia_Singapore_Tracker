@@ -93,3 +93,6 @@ Unit tests cover deduplication, malformed/untrusted host exclusion, and the expl
 ## Cinema directory discovery extension
 
 The public probe now also fetches the public E-Payment cinema directory (`https://epaymentwebapp.gsc.com.my/cinemas`) as a read-only HTML page. It parses same-site navigation links from that directory and feeds them through the existing conservative catalogue parser to identify public cinema location IDs. This is a directory-discovery step only: it does not fetch cinema detail pages or infer showtimes, sessions, seat states, prices or sales. Directory results will be measured from the next successful discovery artifact; do not assume the full official directory maps one-to-one to E-Payment location IDs.
+
+
+The discovery probe also checks the official GSC category pages `/cinemas/gsc` and `/cinemas/aurum-theatre`. These pages are being evaluated for publicly linked venue records. A successful page response alone does not establish a complete venue list; the next artifact must be inspected for named venue links and matching E-Payment location IDs.
