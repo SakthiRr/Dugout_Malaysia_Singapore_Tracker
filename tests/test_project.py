@@ -36,6 +36,12 @@ class ProjectConfigTests(unittest.TestCase):
         self.assertEqual(catalog["movies"][0]["discovery_status"], "PUBLIC_BOOKING_LINK")
         self.assertIn("no showtime", catalog["scope"])
 
+    def test_gsc_catalog_captures_visible_venue_labels(self):
+        url = "https://epaymentwebapp.gsc.com.my/cinemas/showtime-by-cinemas?location=118"
+        catalog = extract_public_catalog([url], [{"href": url, "text": "GSC Mid Valley"}])
+        self.assertEqual(catalog["cinemas"][0]["venue_name"], "GSC Mid Valley")
+        self.assertIn("unverified labels", catalog["scope"])
+
 
 if __name__ == "__main__":
     unittest.main()
