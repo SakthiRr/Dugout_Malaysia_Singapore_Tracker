@@ -107,7 +107,7 @@ def fetch_public_page(url: str) -> tuple[dict, list[str]]:
     cinema_links = []
     for link in result["same_site_links"]:
         movie_match = re.search(
-            r"/showtime-by-movies/(\\d+)/([^?]+)(?:\\?|$)", link
+            r"/showtime-by-movies/(\d+)/([^?]+)(?:\?|$)", link
         )
         if movie_match:
             movie_links.append({
@@ -116,7 +116,7 @@ def fetch_public_page(url: str) -> tuple[dict, list[str]]:
                 "booking_url": link,
             })
         elif "/showtime-by-movies?" in link:
-            query_match = re.search(r"[?&]id=(\\d+)", link)
+            query_match = re.search(r"[?&]id=(\d+)", link)
             if query_match:
                 movie_links.append({
                     "movie_id": query_match.group(1),
@@ -124,7 +124,7 @@ def fetch_public_page(url: str) -> tuple[dict, list[str]]:
                     "booking_url": link,
                 })
         if "/cinemas/showtime-by-cinemas?" in link:
-            location_match = re.search(r"[?&]location=(\\d+)", link)
+            location_match = re.search(r"[?&]location=(\d+)", link)
             cinema_links.append({
                 "location_id": location_match.group(1) if location_match else None,
                 "booking_url": link,
@@ -180,7 +180,7 @@ def inspect_bundle(url: str) -> dict:
     # Webpack runtime clues are recorded for review; discovered chunk URLs are
     # not fetched automatically. This keeps collection limited to approved assets.
     chunk_refs = sorted(set(re.findall(
-        r"""["']([A-Za-z0-9_./-]{1,160}\\.js(?:\\?[A-Za-z0-9_=&.-]+)?)["']""",
+        r"""["']([A-Za-z0-9_./-]{1,160}\\.js(?:\?[A-Za-z0-9_=&.-]+)?)["']""",
         source,
     )))
     result.update({
