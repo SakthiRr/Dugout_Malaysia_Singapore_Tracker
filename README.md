@@ -57,7 +57,7 @@ tests/                    Automated tests
 
 ## Current implementation status
 
-The shared foundation includes normalized observation models, an operator adapter contract, SQLite schema initialization, and transactional historical snapshot persistence. The storage layer records one run per operator execution, reuses screening records across repeated scans, and appends immutable snapshots. Partial results are retained with an explicit run status and error message.
+The shared foundation includes normalized observation models, an operator adapter contract, SQLite schema initialization, transactional historical snapshot persistence, and per-operator coverage/data-quality reporting. The storage layer records one run per operator execution, reuses screening records across repeated scans, and appends immutable snapshots. Partial results are retained with an explicit run status and error message. Coverage distinguishes operators never collected, showtime-only observations, captured seat data, and sales supported by an explicit documented basis.
 
 No live GSC, TGV or FST collector is enabled yet. Each booking flow must be investigated independently before collection is enabled. The Shaw project review is documented under `docs/research/`; it informed architecture only and no third-party source code or undocumented endpoint implementation was imported.
 
