@@ -48,8 +48,11 @@ class PageLinks(HTMLParser):
         super().__init__()
         self.links, self.scripts, self.title = set(), set(), []
         self.link_records = []
+        self.events = []
         self.current_href = None
         self.current_link_text = []
+        self.in_heading = False
+        self.heading_text = []
         self.in_title = False
 
     def handle_starttag(self, tag, attrs):
@@ -58,6 +61,9 @@ class PageLinks(HTMLParser):
             self.links.add(attrs["href"])
             self.current_href = attrs["href"]
             self.current_link_text = []
+        if tag == "h3":
+            self.in_heading = True
+            self.heading_text = []
         if tag == "script" and attrs.get("src"):
             self.scripts.add(attrs["src"])
         if tag == "title":
@@ -67,15 +73,21 @@ class PageLinks(HTMLParser):
         if tag == "title":
             self.in_title = False
         if tag == "a" and self.current_href:
-            self.link_records.append({"href": self.current_href, "text": " ".join(" ".join(self.current_link_text).split())})
+            self.events.append({"type": "link", "href": self.current_href, "text": " ".join(" ".join(self.current_link_text).split())})
             self.current_href = None
             self.current_link_text = []
+        if tag == "h3" and self.in_heading:
+            self.events.append({"type": "heading", "text": " ".join(" ".join(self.heading_text).split())})
+            self.in_heading = False
+            self.heading_text = []
 
     def handle_data(self, data):
         if self.in_title:
             self.title.append(data.strip())
         if self.current_href and data.strip():
             self.current_link_text.append(data.strip())
+        if self.in_heading and data.strip():
+            self.heading_text.append(data.strip())
 
 
 def public_get(url: str, accept: str, limit: int) -> tuple[dict, bytes]:
@@ -108,9 +120,13 @@ def fetch_public_page(url: str) -> tuple[dict, list[str]]:
         return result, []
     parser = PageLinks()
     parser.feed(body.decode("utf-8", errors="replace"))
+    for i, event in enumerate(parser.events):
+        if event["type"] == "link":
+            next_heading = next((e["text"] for e in parser.events[i + 1:] if e["type"] == "heading" and e["text"]), None)
+            parser.link_records.append({**event, "next_heading": next_heading})
     result["title"] = " ".join(parser.title)
     result["same_site_link_records"] = [
-        {"href": urljoin(url, item["href"]), "text": item["text"]}
+        {"href": urljoin(url, item["href"]), "text": item["text"], "next_heading": item.get("next_heading")}
         for item in parser.link_records
         if urlparse(urljoin(url, item["href"])).hostname in ALLOWED_HOSTS
     ][:500]
