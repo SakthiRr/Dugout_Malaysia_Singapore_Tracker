@@ -24,6 +24,8 @@ START_URLS = [
     "https://www.gsc.com.my/",
     "https://epaymentwebapp.gsc.com.my/showtime-by-movies/6288/godzilla-minus-zero?id=6288",
     "https://epaymentwebapp.gsc.com.my/cinemas",
+    "https://www.gsc.com.my/cinemas/gsc",
+    "https://www.gsc.com.my/cinemas/aurum-theatre",
 ]
 ALLOWED_HOSTS = {"www.gsc.com.my", "epaymentwebapp.gsc.com.my"}
 MAX_HTML_BYTES = 2_000_000
