@@ -52,23 +52,25 @@ def main():
                 "status": response.status,
                 "content_type": response.headers.get("content-type", "").split(";")[0],
             }
-            try:
-                body = response.body()
-                item["response_bytes"] = len(body)
-                if "xml" in item["content_type"].lower():
-                    try:
-                        root = ET.fromstring(body)
-                        children = [child.tag.split("}")[-1] for child in list(root)]
-                        item["xml_shape"] = {"root": root.tag.split("}")[-1], "child_count": len(children), "child_tags": sorted(set(children))[:60], "repeated_child_tags": {tag: children.count(tag) for tag in sorted(set(children)) if children.count(tag) > 1}}
-                    except Exception:
-                        item["xml_shape"] = "unparseable_xml"
-                if "json" in item["content_type"].lower():
-                    try:
-                        item["json_shape"] = json_shape(json.loads(body.decode("utf-8", errors="replace")))
-                    except Exception:
-                        item["json_shape"] = "unparseable_json"
-            except Exception as exc:
-                item["body_read_error"] = type(exc).__name__
+            item["response_bytes"] = int(response.headers.get("content-length", "0") or 0)
+            if "xml" in item["content_type"].lower() or "json" in item["content_type"].lower():
+                try:
+                    body = response.body()
+                    item["response_bytes"] = len(body)
+                    if "xml" in item["content_type"].lower():
+                        try:
+                            root = ET.fromstring(body)
+                            children = [child.tag.split("}")[-1] for child in list(root)]
+                            item["xml_shape"] = {"root": root.tag.split("}")[-1], "child_count": len(children), "child_tags": sorted(set(children))[:60], "repeated_child_tags": {tag: children.count(tag) for tag in sorted(set(children)) if children.count(tag) > 1}}
+                        except Exception:
+                            item["xml_shape"] = "unparseable_xml"
+                    if "json" in item["content_type"].lower():
+                        try:
+                            item["json_shape"] = json_shape(json.loads(body.decode("utf-8", errors="replace")))
+                        except Exception:
+                            item["json_shape"] = "unparseable_json"
+                except Exception as exc:
+                    item["body_read_error"] = type(exc).__name__
             events.append(item)
 
         page.on("response", on_response)
