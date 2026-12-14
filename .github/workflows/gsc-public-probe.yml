@@ -27,6 +27,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gsc-public-discovery
-          path: |\n            reports/discovery/gsc_public_probe_latest.json\n            reports/venues/gsc_venue_master.json
+          path: |
+            reports/discovery/gsc_public_probe_latest.json
+            reports/venues/gsc_venue_master.json
           if-no-files-found: error
           retention-days: 14
