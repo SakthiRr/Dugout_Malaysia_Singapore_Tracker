@@ -1,6 +1,6 @@
 # GSC (Golden Screen Cinemas) — integration research
 
-Research status: **public movie/cinema navigation links and rendered public showtime XML identified; structured session extraction is being validated; seat-map and price extraction are not yet verified**.
+Research status: **public movie/cinema navigation and venue catalogue identified; rendered showtime XML was observed in an earlier run, but the latest GitHub Actions browser run was blocked by Cloudflare (HTTP 403). Automated showtime collection from GitHub-hosted Playwright is currently blocked; seat-map and price extraction are not verified.**
 
 ## Public booking journey
 
@@ -44,6 +44,16 @@ During ordinary page rendering, the browser itself made successful GET requests 
 - `/showtimews/service.asmx/getShowTimesByMovie_ParentChild_V2`
 
 The observed showtime XML has a `locations` root with 24 `location` elements. Each location contains a movie `child` and one or more `show` elements. The observed attribute schema includes public cinema ID/name/region, movie code/title, session ID, date/display date, time, hall ID/name and experience type.
+
+## Latest access result (14 December 2026)
+
+The latest clean GitHub Actions Chromium run did not reach the booking application. The initial navigation was redirected and then returned HTTP 403; the visible page was Cloudflare's security-verification page. No date controls, visible sessions or XML showtime records were collected. The workflow itself completed its setup and artifact-upload steps, but the data collection result is **blocked**, not successful.
+
+The rendered observer now reports an explicit `access_status` value of `BLOCKED_CLOUDFLARE_CHALLENGE` when it detects a Cloudflare challenge or access-denied response. A zero-record run must not be interpreted as a movie having no sessions.
+
+Cloudflare's published documentation states that Playwright/Puppeteer/Selenium are not supported for solving production challenges. We will not add stealth plugins, CAPTCHA solvers, copied clearance cookies, proxy rotation or other challenge-evasion logic. Viable next routes are written permission/allowlisting from GSC, an approved partner/API feed, or a permitted data source that GSC explicitly authorizes.
+
+GSC support contact: cs@gsc.com.my; +603-7713 7888 (Mon–Fri, 9:00–18:00 Malaysia time). Ask GSC to confirm whether a read-only integration is permitted and whether they can provide a documented API/feed or allowlist a fixed GitHub Actions egress IP (if they support that arrangement).
 
 ## Structured showtime extraction
 
