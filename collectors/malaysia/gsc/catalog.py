@@ -12,7 +12,8 @@ from urllib.parse import parse_qs, urlparse
 def extract_public_catalog(links: list[str], link_records: list[dict] | None = None) -> dict:
     movies = {}
     cinemas = {}
-    directory_records = [item for item in (link_records or []) if urlparse(item.get("source_url", "")).hostname == "www.gsc.com.my" and urlparse(item.get("source_url", "")).path.rstrip("/") in {"/cinemas/gsc", "/cinemas/aurum-theatre"}]\n    labels_by_url = {item.get("href"): (item.get("next_heading") or item.get("text", "")).strip() for item in directory_records}
+    directory_records = [item for item in (link_records or []) if urlparse(item.get("source_url", "")).hostname == "www.gsc.com.my" and urlparse(item.get("source_url", "")).path.rstrip("/") in {"/cinemas/gsc", "/cinemas/aurum-theatre"}]
+    labels_by_url = {item.get("href"): (item.get("next_heading") or item.get("text", "")).strip() for item in directory_records}
     for link in links:
         parsed = urlparse(link)
         if parsed.scheme != "https" or parsed.hostname != "epaymentwebapp.gsc.com.my":
