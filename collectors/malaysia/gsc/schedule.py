@@ -6,7 +6,7 @@ make network requests and does not infer seat sales from hall/availability flags
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 LOCATION_FIELDS = ("id", "name", "epayment_name", "region", "hallgroup")
@@ -22,9 +22,9 @@ def _iso_date(value: str | None) -> str | None:
     if not value:
         return None
     candidate = value.strip()
-    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y", "%d-%m-%Y"):
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y", "%d-%m-%Y", "%d %b %Y", "%d %B %Y"):
         try:
-            return date.strptime(candidate, fmt).isoformat()
+            return datetime.strptime(candidate, fmt).date().isoformat()
         except (ValueError, AttributeError):
             pass
     # Some services return a date-time string; accept its ISO date prefix only.
