@@ -76,3 +76,15 @@ The operator can be marked `enabled` only after test snapshots pass validation a
 - The public main JavaScript bundle configures the API and proxy origins listed above and identifies the application booking version as `4.0.0`.
 - These findings do **not** establish that the API is anonymous, documented for third-party use, or permitted for automated collection. Do not call the proxy token route or infer endpoint paths from bundle strings. Obtain an authorized/public read-only data method before implementing session/seat collection.
 - The discovery report now emits structured `public_movie_booking_links` and `public_cinema_booking_links` arrays. These represent public navigation only.
+
+
+## Public catalogue parser
+
+The read-only probe now uses `collectors/malaysia/gsc/catalog.py` to normalize and deduplicate public movie booking links and cinema location links. The report contains a top-level `public_catalog` with:
+
+- `movies[]`: GSC movie ID, public booking URL, optional URL slug, and discovery status `PUBLIC_BOOKING_LINK`.
+- `cinemas[]`: GSC location ID, public booking URL, and discovery status `PUBLIC_CINEMA_BOOKING_LINK`.
+
+A successful discovery artifact from 14 December 2026 contained 82 distinct movie IDs and 2 distinct cinema location IDs on the homepage. This is a homepage-link sample, not a complete cinema directory and not a count of available sessions. Godzilla Minus Zero appeared as movie ID `6288`.
+
+Unit tests cover deduplication, malformed/untrusted host exclusion, and the explicit public-navigation-only scope. The operator remains `research_pending`; no screening, booking, seat, or sales observations are created from catalogue links.
