@@ -132,6 +132,8 @@ def inspect_bundle(url: str) -> dict:
         "initSalesTransactionVersion", "showtimesApiModel",
         "getShowtimeInUnix", "seatSelectionData", "ticketPrice",
         "showtime-by-movies", "showtime-by-cinemas",
+        "__webpack_require__.u", "jsonpScriptSrc", "publicPath",
+        "chunkFilename", "lazy", "HttpClient", "apiServer",
     )
     for term in context_terms:
         for match in re.finditer(re.escape(term), source, re.IGNORECASE):
@@ -145,8 +147,15 @@ def inspect_bundle(url: str) -> dict:
         if len(contexts) >= 40:
             break
 
+    # Webpack runtime clues are recorded for review; discovered chunk URLs are
+    # not fetched automatically. This keeps collection limited to approved assets.
+    chunk_refs = sorted(set(re.findall(
+        r"""["']([A-Za-z0-9_./-]{1,160}\\.js(?:\\?[A-Za-z0-9_=&.-]+)?)["']""",
+        source,
+    )))
     result.update({
         "sha256": hashlib.sha256(body).hexdigest(),
+        "candidate_static_js_refs": chunk_refs[:100],
         "candidate_route_strings": sorted(relevant)[:MAX_CANDIDATES],
         "candidate_count": len(relevant),
         "embedded_http_urls": urls[:100],
