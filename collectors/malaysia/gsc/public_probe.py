@@ -23,6 +23,7 @@ REPORT_DIR = ROOT / "reports" / "discovery"
 START_URLS = [
     "https://www.gsc.com.my/",
     "https://epaymentwebapp.gsc.com.my/showtime-by-movies/6288/godzilla-minus-zero?id=6288",
+    "https://epaymentwebapp.gsc.com.my/cinemas",
 ]
 ALLOWED_HOSTS = {"www.gsc.com.my", "epaymentwebapp.gsc.com.my"}
 MAX_HTML_BYTES = 2_000_000
