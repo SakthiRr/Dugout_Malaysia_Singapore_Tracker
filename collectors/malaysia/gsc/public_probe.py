@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 from collectors.malaysia.gsc.catalog import extract_public_catalog
 
 ROOT = Path(__file__).resolve().parents[3]
-REPORT_DIR = ROOT / "reports" / "discovery"
+REPORT_DIR = ROOT / "reports" / "discovery"\nVENUE_DIR = ROOT / "reports" / "venues"
 START_URLS = [
     "https://www.gsc.com.my/",
     "https://epaymentwebapp.gsc.com.my/showtime-by-movies/6288/godzilla-minus-zero?id=6288",
