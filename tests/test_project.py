@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from collectors.malaysia.gsc.catalog import extract_public_catalog
+from collectors.malaysia.gsc.schedule import parse_public_showtimes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,6 +44,25 @@ class ProjectConfigTests(unittest.TestCase):
         catalog = extract_public_catalog([url], [{"href": url, "source_url": "https://www.gsc.com.my/cinemas/gsc", "text": "Showtimes", "next_heading": "GSC Mid Valley"}])
         self.assertEqual(catalog["cinemas"][0]["venue_name"], "GSC Mid Valley")
         self.assertIn("official GSC cinema directory pages", catalog["scope"])
+
+    def test_gsc_public_showtime_xml_parser_allowlists_session_fields(self):
+        xml = """<locations parent_code="6288" parent_title="Godzilla Minus Zero">
+          <location id="118" name="GSC Mid Valley" region="Kuala Lumpur" hallgroup="GSC">
+            <child code="6288" title="Godzilla Minus Zero" duration="135" lang="JPN">
+              <show id="SESSION-1" date="2026-12-14" display_date="14 Dec 2026" time="11:20" timestr="11:20AM" hid="HALL-2" hname="Hall 2" type="2D" type_desc="2D" hallfull="0" freelist="SECRET-IGNORED"/>
+            </child>
+          </location>
+        </locations>"""
+        records = parse_public_showtimes(xml)
+        self.assertEqual(len(records), 1)
+        record = records[0]
+        self.assertEqual(record["screening_date"], "2026-12-14")
+        self.assertEqual(record["session_id"], "SESSION-1")
+        self.assertEqual(record["venue"]["name"], "GSC Mid Valley")
+        self.assertEqual(record["hall_name"], "Hall 2")
+        self.assertEqual(record["time"], "11:20AM")
+        self.assertNotIn("freelist", json.dumps(record))
+        self.assertEqual(record["data_status"], "PUBLIC_SESSION_LISTING")
 
 
 if __name__ == "__main__":
