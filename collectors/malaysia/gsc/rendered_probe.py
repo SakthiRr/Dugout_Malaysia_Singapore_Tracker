@@ -89,7 +89,7 @@ def main():
     # the selected date tab is positively identified.
     lines = [line.strip() for line in visible_text.splitlines() if line.strip()]
     city_prefixes = ("Kuala Lumpur", "Petaling Jaya", "Puchong", "Setia Alam", "Putrajaya", "Penang", "Alor Setar", "Melaka", "Johor Bahru", "Kluang", "Kuantan", "Kota Kinabalu", "Bintulu")
-    time_re = re.compile(r"^\\d{1,2}:\\d{2}(?:AM|PM)\\*?$")
+    time_re = re.compile(r"^\d{1,2}:\d{2}(?:AM|PM)\*?$")
     schedule = []
     current = None
     for index, line in enumerate(lines):
