@@ -40,7 +40,7 @@ A listing or showtime is not proof of a ticket sale. Unknown values stay null; t
 
 ```
 collectors/
-  common/                 Shared models, adapter contract and runner
+  common/                 Shared models, adapter contract, storage and runner
   malaysia/gsc/           GSC adapter (research/implementation)
   malaysia/tgv/           TGV adapter (research/implementation)
   malaysia/fst/           FST adapter (research/implementation)
@@ -49,6 +49,7 @@ config/
   operators.json          Operator registry and rollout status
 database/
   schema.sql              Normalized SQLite schema
+docs/research/            Existing-project and source research
 reports/                  Generated reports (not committed by default)
 tests/                    Automated tests
 .github/workflows/        Scheduled collection and validation
@@ -56,7 +57,9 @@ tests/                    Automated tests
 
 ## Current implementation status
 
-This first foundation commit creates the shared data contract, operator registry, SQLite schema and validation workflow. It does **not** claim that any operator API has been integrated yet. Each booking flow must be investigated independently before enabling collection.
+The shared foundation includes normalized observation models, an operator adapter contract, SQLite schema initialization, and transactional historical snapshot persistence. The storage layer records one run per operator execution, reuses screening records across repeated scans, and appends immutable snapshots. Partial results are retained with an explicit run status and error message.
+
+No live GSC, TGV or FST collector is enabled yet. Each booking flow must be investigated independently before collection is enabled. The Shaw project review is documented under `docs/research/`; it informed architecture only and no third-party source code or undocumented endpoint implementation was imported.
 
 Development order: GSC → TGV → FST → Singapore. The UK tracker is out of scope and remains separate.
 
@@ -68,19 +71,23 @@ Python 3.11+:
 python -m pip install -r requirements.txt
 python -m collectors.common.runner --validate
 python -m collectors.common.runner --init-db
+python -m unittest discover -s tests -v
 ```
+
+The persistence helper is `collectors.common.storage.record_collection`. See [storage documentation](collectors/common/STORAGE.md) for its inputs and data-handling rules.
 
 No paid API key is assumed. The first implementation target is publicly accessible booking information, respecting site terms, robots/access controls, authentication, CAPTCHA and rate limits. No access-control bypassing.
 
 ## Environment and automation
 
-GitHub Actions can validate the project on a schedule. Operator collection must only be enabled after that operator's public data source and permitted request pattern have been verified. Store any future credentials as GitHub Actions secrets; never commit them.
+GitHub Actions currently validates the project and its database schema. Operator collection must only be enabled after that operator's public data source and permitted request pattern have been verified. Store any future credentials as GitHub Actions secrets; never commit them.
 
 ## Data principles
 
 - Store source observations with collection timestamps.
 - Keep raw observations separate from derived sales/gross.
 - Preserve historical snapshots; do not overwrite prior observations.
+- Retain useful observations from partial runs and label their coverage accurately.
 - Use MYR for Malaysia and SGD for Singapore, with currency recorded per price.
 - Do not infer sold seats from unavailable seats unless the source explicitly identifies them as sold/occupied.
 - Do not infer ticket prices or gross from averages unless a report explicitly labels the estimate and its basis.
