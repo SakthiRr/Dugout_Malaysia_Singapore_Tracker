@@ -126,7 +126,7 @@ def fetch_public_page(url: str) -> tuple[dict, list[str]]:
             parser.link_records.append({**event, "next_heading": next_heading})
     result["title"] = " ".join(parser.title)
     result["same_site_link_records"] = [
-        {"href": urljoin(url, item["href"]), "text": item["text"], "next_heading": item.get("next_heading")}
+        {"href": urljoin(url, item["href"]), "source_url": url, "text": item["text"], "next_heading": item.get("next_heading")}
         for item in parser.link_records
         if urlparse(urljoin(url, item["href"])).hostname in ALLOWED_HOSTS
     ][:500]
