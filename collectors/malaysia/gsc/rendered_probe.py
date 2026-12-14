@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -54,6 +55,13 @@ def main():
             try:
                 body = response.body()
                 item["response_bytes"] = len(body)
+                if "xml" in item["content_type"].lower():
+                    try:
+                        root = ET.fromstring(body)
+                        children = [child.tag.split("}")[-1] for child in list(root)]
+                        item["xml_shape"] = {"root": root.tag.split("}")[-1], "child_count": len(children), "child_tags": sorted(set(children))[:60], "repeated_child_tags": {tag: children.count(tag) for tag in sorted(set(children)) if children.count(tag) > 1}}
+                    except Exception:
+                        item["xml_shape"] = "unparseable_xml"
                 if "json" in item["content_type"].lower():
                     try:
                         item["json_shape"] = json_shape(json.loads(body.decode("utf-8", errors="replace")))
@@ -77,6 +85,22 @@ def main():
             visible_text = ""
         browser.close()
 
+    # Parse the visible showtime list conservatively. Do not assign a date until
+    # the selected date tab is positively identified.
+    lines = [line.strip() for line in visible_text.splitlines() if line.strip()]
+    city_prefixes = ("Kuala Lumpur", "Petaling Jaya", "Puchong", "Setia Alam", "Putrajaya", "Penang", "Alor Setar", "Melaka", "Johor Bahru", "Kluang", "Kuantan", "Kota Kinabalu", "Bintulu")
+    time_re = re.compile(r"^\\d{1,2}:\\d{2}(?:AM|PM)\\*?$")
+    schedule = []
+    current = None
+    for index, line in enumerate(lines):
+        if (line.startswith(city_prefixes) and " - " in line) or line.startswith("Petaling Jaya-"):
+            current = {"venue_label": line, "showtimes": []}
+            schedule.append(current)
+        elif current and time_re.fullmatch(line):
+            experience = lines[index + 1] if index + 1 < len(lines) and lines[index + 1] in {"2D", "3D", "IMAX", "STUDIO", "4DX", "D-BOX", "PLAY"} else None
+            current["showtimes"].append({"time_label": line, "experience_label": experience})
+    schedule = [item for item in schedule if item["showtimes"]]
+
     # Keep only public visible text; do not retain long minified/credential-like strings.
     visible_text = re.sub(r"(?i)(token|password|authorization|cookie)\s*[:=]\s*\S+", r"\1=[REDACTED]", visible_text)
     report = {
@@ -85,12 +109,14 @@ def main():
         "target": TARGET,
         "navigation_error": navigation_error,
         "visible_text": visible_text[:12000],
+        "visible_schedule": schedule,
+        "visible_schedule_summary": {"venue_groups": len(schedule), "showtime_entries": sum(len(item["showtimes"]) for item in schedule), "date_assignment": "not assigned; active date selection not yet verified"},
         "first_party_get_events": events,
         "scope": "normal public page render in clean unauthenticated browser; GET metadata and JSON structure only; no clicks, forms, login, seat selection, reservation or payment",
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({"target": TARGET, "navigation_error": navigation_error, "visible_text_chars": len(visible_text), "first_party_get_events": events}, indent=2))
+    print(json.dumps({"target": TARGET, "navigation_error": navigation_error, "visible_text_chars": len(visible_text), "visible_schedule_summary": {"venue_groups": len(schedule), "showtime_entries": sum(len(item["showtimes"]) for item in schedule)}, "first_party_get_events": events}, indent=2))
 
 
 if __name__ == "__main__":
