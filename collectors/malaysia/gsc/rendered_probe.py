@@ -130,6 +130,8 @@ def main():
         browser.close()
 
     lines = [line.strip() for line in visible_text.splitlines() if line.strip()]
+    cloudflare_challenge = bool(re.search(r"(?i)(performing security verification|checking your browser|verify you are human)", visible_text)) or any(event.get("status") in {403, 1020} for event in events)
+    access_status = "BLOCKED_CLOUDFLARE_CHALLENGE" if cloudflare_challenge else ("PAGE_NAVIGATION_ERROR" if navigation_error else "PAGE_REACHED_CHECK_DATA")
     city_prefixes = ("Kuala Lumpur", "Petaling Jaya", "Puchong", "Setia Alam", "Putrajaya", "Penang", "Alor Setar", "Melaka", "Johor Bahru", "Kluang", "Kuantan", "Kota Kinabalu", "Bintulu")
     time_re = re.compile(r"^\d{1,2}:\d{2}(?:AM|PM)\*?$")
     schedule = []
@@ -154,7 +156,11 @@ def main():
         "collector": "gsc_public_render_observer",
         "collected_at": datetime.now(timezone.utc).isoformat(),
         "target": TARGET,
+        "access_status": access_status,
+        "cloudflare_challenge_detected": cloudflare_challenge,
         "navigation_error": navigation_error,
+        "access_status": access_status,
+        "cloudflare_challenge_detected": cloudflare_challenge,
         "visible_text": visible_text[:12000],
         "date_controls": date_controls,
         "visible_schedule": schedule,
